@@ -5,24 +5,25 @@ import pc from "picocolors";
 import { renderTitle } from "./utils/renderTitle.js";
 import { logger } from "./utils/logger.js";
 import { getPkgManager } from "./utils/getPkgManager.js";
-import { runCli } from "./cli/index.js";
-import { defaultStack, type ProjectConfig } from "./types.js";
+import { runCli, resolveStack } from "./cli/index.js";
+import { type ProjectConfig } from "./types.js";
 import { createProject } from "./helpers/createProject.js";
 
 async function main() {
   renderTitle();
 
-  const { appName, flags } = await runCli();
+  const { appName, flags, stackOverrides } = await runCli();
 
   const projectDir = path.resolve(process.cwd(), appName);
   const pkgManager = flags.pm ?? getPkgManager();
 
-  // Phase 2: stack still comes from defaults; the questionnaire arrives in Phase 5.
+  // Phase 4: stack = defaults merged with flag overrides.
+  // The full interactive questionnaire arrives in Phase 5.
   const config: ProjectConfig = {
     appName,
     projectDir,
     pkgManager,
-    stack: defaultStack(),
+    stack: resolveStack(stackOverrides),
     install: flags.install,
     git: flags.git,
   };
