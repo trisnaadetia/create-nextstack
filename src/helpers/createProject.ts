@@ -7,6 +7,11 @@ import {
   sortPackageJson,
   type PackageJson,
 } from "../utils/packageJson.js";
+import {
+  getInstallers,
+  installerRegistry,
+  type InstallerContext,
+} from "../installers/index.js";
 import { scaffoldBase } from "./scaffoldBase.js";
 
 /**
@@ -28,8 +33,35 @@ export async function createProject(config: ProjectConfig): Promise<void> {
   const seedPath = path.join(TEMPLATE_DIR, "base", "_package.json");
   const pkgJson = (await fs.readJson(seedPath)) as PackageJson;
   pkgJson.name = appName === "." ? path.basename(projectDir) : appName;
+  pkgJson.dependencies ??= {};
+  pkgJson.devDependencies ??= {};
+  pkgJson.scripts ??= {};
 
-  // Phase 3+ installers mutate pkgJson here via the installer context.
+  // --- installer pipeline ---
+  // Installers accumulate deps/scripts/files through this context; nothing is
+  // written to package.json until every installer has run.
+  const extrasDir = path.join(TEMPLATE_DIR, "extras");
+  const ctx: InstallerContext = {
+    projectDir,
+    pkgManager: config.pkgManager,
+    stack,
+    addDependencies(deps, dev = false) {
+      const target = dev ? pkgJson.devDependencies! : pkgJson.dependencies!;
+      for (const [name, version] of Object.entries(deps)) target[name] = version;
+    },
+    addScripts(scripts) {
+      Object.assign(pkgJson.scripts!, scripts);
+    },
+    async copyExtra(from, to) {
+      await fs.copy(path.join(extrasDir, from), path.join(projectDir, to), {
+        overwrite: true,
+      });
+    },
+  };
+
+  for (const key of getInstallers(stack)) {
+    await installerRegistry[key](ctx);
+  }
 
   await fs.writeJson(path.join(projectDir, "package.json"), sortPackageJson(pkgJson), {
     spaces: 2,
