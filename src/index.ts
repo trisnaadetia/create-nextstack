@@ -1,27 +1,47 @@
+import path from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 
 import { renderTitle } from "./utils/renderTitle.js";
 import { logger } from "./utils/logger.js";
+import { getPkgManager } from "./utils/getPkgManager.js";
 import { runCli } from "./cli/index.js";
+import { defaultStack, type ProjectConfig } from "./types.js";
+import { createProject } from "./helpers/createProject.js";
 
 async function main() {
   renderTitle();
 
   const { appName, flags } = await runCli();
 
-  // Phase 1 skeleton: confirm parsing works end-to-end.
-  // Subsequent phases plug the stack questionnaire + project generation here.
+  const projectDir = path.resolve(process.cwd(), appName);
+  const pkgManager = flags.pm ?? getPkgManager();
+
+  // Phase 2: stack still comes from defaults; the questionnaire arrives in Phase 5.
+  const config: ProjectConfig = {
+    appName,
+    projectDir,
+    pkgManager,
+    stack: defaultStack(),
+    install: flags.install,
+    git: flags.git,
+  };
+
+  const s = p.spinner();
+  s.start("Scaffolding your project");
+  await createProject(config);
+  s.stop("Project scaffolded");
+
   p.note(
     [
-      `${pc.bold("Project:")} ${appName}`,
-      `${pc.bold("Install deps:")} ${flags.install ? "yes" : "no"}`,
-      `${pc.bold("Init git:")} ${flags.git ? "yes" : "no"}`,
+      `${pc.bold("Location:")} ${projectDir}`,
+      `${pc.bold("Package manager:")} ${pkgManager}`,
     ].join("\n"),
-    "Parsed configuration",
+    "Done",
   );
 
-  logger.dim("\n(Phase 1 skeleton — project generation arrives in later phases.)");
+  logger.success(`\nNext: cd ${appName} && ${pkgManager} install && ${pkgManager} run dev`);
+  logger.dim("(Phase 2 — base template only. Stack installers arrive next.)");
 }
 
 main().catch((err) => {
