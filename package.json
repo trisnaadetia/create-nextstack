@@ -22,6 +22,7 @@
     "cli",
     "app-router"
   ],
+  "author": "Trisna Adetia <trisnaadetia@gmail.com>",
   "license": "MIT",
   "scripts": {
     "build": "tsup",

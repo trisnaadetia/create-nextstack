@@ -92,7 +92,7 @@ main().catch((err) => {
   logger.error("\nSomething went wrong while creating your project:");
   console.error(err instanceof Error ? err.message : err);
   logger.dim(
-    "\nIf you think this is a bug, please report it at https://github.com/your-org/create-nextstack/issues",
+    "\nIf you think this is a bug, please open an issue for create-nextstack.",
   );
   process.exit(1);
 });
