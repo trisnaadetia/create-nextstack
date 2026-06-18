@@ -68,6 +68,15 @@ export async function createProject(config: ProjectConfig): Promise<void> {
     await installerRegistry[key](ctx);
   }
 
+  // Husky hook scripts must be executable for git to run them.
+  const huskyDir = path.join(projectDir, ".husky");
+  if (await fs.pathExists(huskyDir)) {
+    for (const entry of await fs.readdir(huskyDir)) {
+      const full = path.join(huskyDir, entry);
+      if ((await fs.stat(full)).isFile()) await fs.chmod(full, 0o755);
+    }
+  }
+
   if (providers.length > 0) await applyProviders(projectDir, providers);
   if (envVars.length > 0 || stack.extras.envExample) {
     await writeEnvFiles(projectDir, envVars, stack.extras.envExample);
